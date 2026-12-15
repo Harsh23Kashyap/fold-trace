@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+private-data/
+qa/
+public-site/
+sources/upstream-code/
+sources/*.pdf
+sources/*.txt
+sources/*.html

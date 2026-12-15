@@ -1,0 +1,33 @@
+{
+  "source_commit": "7459f29476f45de5277465096eb63d265bd46efe",
+  "source_sha256": "33f584a79cee08e800b172800933e865f63d15d611e18ef043e8f164e8579b14",
+  "extracted_functions_sha256": {
+    "cross_validation": "a1c6bac54e79b2e41f35ee9ac11923934c318b0ab952909fc5a72bca3736fbed",
+    "DeLong": "7d29d4af0a81e4c03c227e178c0c04e02e1a82585b8db326ca74e63861858772"
+  },
+  "fixture_sha256": "063207568216296385350e6a0b6e805dc61e7f9e7289b23e68fdfab9e06abdc2",
+  "fold_coverage": {
+    "requested_folds": 5,
+    "expected_fits": 5,
+    "observed_instrumented_fits": 1,
+    "returned_fold_records": 1,
+    "expected_held_out_rows": 20,
+    "returned_held_out_rows": 4,
+    "complete_fold_contract_passed": false,
+    "real_classifier_training": false
+  },
+  "p_value_transform": {
+    "instrumented_helper_log10_p": -2.0,
+    "contract_p": 0.01,
+    "observed_wrapper_p": 0.1353352832366127,
+    "base_ten_inverse_contract_passed": false,
+    "statistical_test_validity_evaluated": false
+  },
+  "cli_string_boundary": {
+    "string_range_accepted": false,
+    "observed_exception": "TypeError"
+  },
+  "participant_data_used": false,
+  "paper_results_reproduced": false,
+  "paper_invalidity_established": false
+}

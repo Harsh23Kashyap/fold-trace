@@ -1,0 +1,18 @@
+{
+  "metadata_rows": 1112,
+  "published_derivative_identifiers": 1035,
+  "rows_without_derivative_identifier": 77,
+  "derivatives_downloaded": 1035,
+  "downloaded_bytes": 409743854,
+  "unavailable": 0,
+  "unresolved": 0,
+  "structurally_eligible": 989,
+  "exclusions": {
+    "constant_roi": 46
+  },
+  "paper_reported_subjects": 849,
+  "cohort_selected_to_match_paper": false,
+  "participant_data_public": false,
+  "source": "https://preprocessed-connectomes-project.github.io/abide/",
+  "metadata_sha256": "009f01a89697113e5375ded4fbcff4c85e89a4daa6d13e63c21ae5d57dda0865"
+}

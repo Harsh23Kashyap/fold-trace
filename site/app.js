@@ -1,0 +1,109 @@
+import {auditManifest,exampleManifest} from './audit.js';
+const $=id=>document.getElementById(id);
+const state={k:10,repeats:4,direction:0};
+let evidence=null,domain=10,selectedTile=0,motionTimer=null,currentAudit=null,clearedInput=null,auditSerial=0;
+const fmt=new Intl.NumberFormat('en-US');
+const number=value=>fmt.format(value);
+const pp=value=>`${value<0?'−':'+'}${Math.abs(value).toFixed(3)} pp`;
+const armNames={first_fold_global:'First fold only',complete_global:'All folds, global PCA',complete_training:'All folds, training PCA'};
+const svgNS='http://www.w3.org/2000/svg';
+const create=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
+async function sha256(text){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))].map(x=>x.toString(16).padStart(2,'0')).join('');}
+function show(id,title){$(id).hidden=false;$(title).focus();}
+function stopMotion(){clearTimeout(motionTimer);motionTimer=null;$('ribbon').classList.remove('replaying');$('stop-motion').disabled=true;}
+$('replay').addEventListener('click',()=>{stopMotion();if(matchMedia('(prefers-reduced-motion: reduce)').matches){$('fold-status').textContent='Reduced motion: the complete static coverage diagram remains visible.';return;}$('ribbon').classList.add('replaying');$('stop-motion').disabled=false;motionTimer=setTimeout(stopMotion,2800);});
+$('stop-motion').addEventListener('click',stopMotion);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMotion();});
+new IntersectionObserver(entries=>{if(!entries[0].isIntersecting)stopMotion();}).observe($('ribbon'));
+function setTile(){
+ document.querySelectorAll('[data-fold]').forEach((tile,i)=>tile.classList.toggle('selected-fold',i===selectedTile));
+ const repeat=Math.floor(selectedTile/10),fold=selectedTile%10;
+ const record=evidence?.folds.find(r=>r.arm==='global_complete'&&r.k===10&&r.repeat===repeat&&r.fold===fold);
+ $('fold-status').textContent=`Repeat ${repeat+1}, fold ${fold+1}: ${fold===0?'retained by both accounting methods':'omitted by first-fold accounting'}${record?`; complete accounting includes ${record.test_rows} held-out rows here`:'.'}`;
+}
+$('next-fold').addEventListener('click',()=>{stopMotion();selectedTile=(selectedTile+1)%40;setTile();});
+$('theme').addEventListener('click',()=>{document.body.classList.toggle('dark');if(evidence)renderStudy();});
+$('open-study').addEventListener('click',()=>show('overview','desk-title'));
+$('close-study').addEventListener('click',()=>{$('overview').hidden=true;$('open-study').focus();});
+document.querySelector('.skip').addEventListener('click',event=>{event.preventDefault();show('overview','desk-title');});
+function openReview(){show('review','review-title');if(!$('manifest-json').value)setExample('complete');}
+$('open-review').addEventListener('click',openReview);
+$('nav-review').addEventListener('click',event=>{event.preventDefault();openReview();});
+$('close-review').addEventListener('click',()=>{$('review').hidden=true;$('open-review').focus();});
+for(const [container,key,attribute] of [['fold-options','k','k'],['repeat-options','repeats','r'],['direction-options','direction','d']]){
+ $(container).addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;state[key]=Number(button.dataset[attribute]);renderStudy();});
+}
+function plotMark(value,color){
+ const svg=document.createElementNS(svgNS,'svg');svg.setAttribute('viewBox','0 0 500 36');svg.setAttribute('role','img');svg.setAttribute('aria-label',pp(value));
+ const line=document.createElementNS(svgNS,'path');line.setAttribute('d','M10 18H490M250 4V32');line.setAttribute('stroke',getComputedStyle(document.body).getPropertyValue('--line').trim());line.setAttribute('stroke-width','1');svg.append(line);
+ const position=250+value/domain*240;
+ const interval=document.createElementNS(svgNS,'path');interval.setAttribute('d',`M250 18H${position}`);interval.setAttribute('stroke',color);interval.setAttribute('stroke-width','3');svg.append(interval);
+ const point=document.createElementNS(svgNS,'circle');point.setAttribute('cx',String(position));point.setAttribute('cy','18');point.setAttribute('r','6');point.setAttribute('fill',color);svg.append(point);return svg;
+}
+function renderStudy(){
+ if(!evidence)return;
+ for(const [container,key,attribute] of [['fold-options','k','k'],['repeat-options','repeats','r'],['direction-options','direction','d']])for(const button of $(container).querySelectorAll('button'))button.setAttribute('aria-pressed',String(Number(button.dataset[attribute])===state[key]));
+ const selected=evidence.analysis.settings.filter(s=>s.k===state.k&&s.repeats===state.repeats&&s.direction===state.direction);
+ if(selected.length!==3)throw new Error('The selected setting is incomplete.');
+ const style=getComputedStyle(document.body);const colors=[style.getPropertyValue('--accent').trim(),style.getPropertyValue('--slate').trim(),style.getPropertyValue('--ink').trim()];
+ $('comparison-plot').replaceChildren();$('comparison-rows').replaceChildren();$('test-rows').replaceChildren();
+ selected.forEach((r,i)=>{
+  const row=create('div');row.className='chart-row';const label=create('span',armNames[r.arm]);label.className='chart-label';const value=create('span',pp(r.paired_accuracy_contrast_pp));value.className='chart-value';row.append(label,plotMark(r.paired_accuracy_contrast_pp,colors[i]),value);$('comparison-plot').append(row);
+  const tr=create('tr');for(const [j,text] of [armNames[r.arm],number(r.held_out_instances),number(r.positive_correct),number(r.negative_correct),pp(r.paired_accuracy_contrast_pp)].entries())tr.append(create(j===0?'th':'td',text));$('comparison-rows').append(tr);
+  const test=create('tr'),t=r.descriptive_fold_tests;for(const [j,text] of [armNames[r.arm],String(t.fold_count),t.uncorrected_p===null?'Undefined':t.uncorrected_p.toPrecision(4),t.corrected_p===null?'Undefined':t.corrected_p.toPrecision(4)].entries())test.append(create(j===0?'th':'td',text));$('test-rows').append(test);
+ });
+ const first=selected.find(r=>r.arm==='first_fold_global'),full=selected.find(r=>r.arm==='complete_global');
+ $('comparison-summary').textContent=`${state.k} folds · ${state.repeats} repeat${state.repeats===1?'':'s'} · direction ${state.direction+1}. First-fold accounting uses ${number(first.held_out_instances)} of ${number(full.held_out_instances)} held-out instances (${(100*first.held_out_instances/full.held_out_instances).toFixed(2)}%). Its contrast differs by ${pp(first.paired_accuracy_contrast_pp-full.paired_accuracy_contrast_pp)} from complete accounting of the same predictions.`;
+ $('comparison-axis').replaceChildren(...[-domain,0,domain].map(x=>create('span',`${x} pp`)));
+}
+async function loadEvidence(){
+ $('load-state').textContent='Loading and checking the saved aggregate evidence…';$('retry-data').hidden=true;
+ try{
+  const response=await fetch('study.json',{cache:'no-cache'});if(!response.ok)throw new Error(`Evidence request returned ${response.status}.`);
+  const text=await response.text();const expected=document.querySelector('meta[name="study-sha256"]').content;
+  if(await sha256(text)!==expected)throw new Error('The saved evidence checksum does not match this release.');
+  const data=JSON.parse(text);
+  if(data.version!==1||data.analysis.settings.length!==216||data.folds.length!==141||!data.validation.passed||!data.reproduction.passed||data.inputs.eligible_subjects!==989)throw new Error('The evidence projection is incomplete.');
+  if(data.analysis.settings.some(s=>!Number.isFinite(s.paired_accuracy_contrast_pp)||s.held_out_instances<=0))throw new Error('The comparison contains an invalid value.');
+  evidence=data;domain=Math.ceil(Math.max(2,...data.analysis.settings.map(s=>Math.abs(s.paired_accuracy_contrast_pp)))/5)*5;
+  renderStudy();setTile();$('reference-rows').replaceChildren();
+  for(const r of data.analysis.full_svd_reference){const tr=create('tr');for(const [i,text] of [r.fold+1,r.held_out_rows,r.base_prediction_disagreements,`${r.positive_prediction_disagreements.reduce((a,b)=>a+b,0)} / ${r.negative_prediction_disagreements.reduce((a,b)=>a+b,0)}`].entries())tr.append(create(i===0?'th':'td',String(text)));$('reference-rows').append(tr);}
+  $('load-state').textContent='Saved evidence checksum passed. All 216 settings are available.';
+ }catch(error){evidence=null;$('load-state').textContent=`${error.message} Retry to load this release again. The local manifest reviewer remains available.`;$('retry-data').hidden=false;}
+}
+$('retry-data').addEventListener('click',loadEvidence);
+function invalidateAudit(){auditSerial++;currentAudit=null;$('export-review').disabled=true;$('audit-result').hidden=true;$('review-empty').hidden=false;$('review-empty').textContent='Input changed. Run the checks to produce a current review.';}
+function setExample(mode){$('manifest-json').value=JSON.stringify(exampleManifest(mode),null,2);$('manifest-file').value='';invalidateAudit();$('audit-status').textContent='Authored example loaded. This is not participant data.';}
+for(const button of document.querySelectorAll('[data-example]'))button.addEventListener('click',()=>setExample(button.dataset.example));
+$('manifest-json').addEventListener('input',invalidateAudit);
+$('manifest-file').addEventListener('change',async event=>{
+ const file=event.target.files[0];if(!file)return;
+ if(file.size>2*1024*1024){$('audit-status').textContent='The file is larger than 2 MB. Open a smaller complete K-fold manifest.';return;}
+ const serial=++auditSerial;
+ try{const text=await file.text();if(serial!==auditSerial)return;$('manifest-json').value=text;invalidateAudit();$('audit-status').textContent='Local file opened. Run the checks; no file content was uploaded.';}
+ catch{$('audit-status').textContent='The file could not be read. Try opening it again.';}
+});
+$('run-audit').addEventListener('click',async()=>{
+ const raw=$('manifest-json').value,serial=++auditSerial;$('export-review').disabled=true;currentAudit=null;
+ try{
+  if(new TextEncoder().encode(raw).length>2*1024*1024)throw new Error('The input exceeds the 2 MB limit.');
+  if(!raw.trim())throw new Error('Load an example or enter a complete K-fold JSON manifest first.');
+  const result=auditManifest(JSON.parse(raw));const inputHash=await sha256(raw);if(serial!==auditSerial||$('manifest-json').value!==raw)return;
+  currentAudit={...result,inputSha256:inputHash};$('review-empty').hidden=true;$('audit-result').hidden=false;$('audit-verdict').textContent=result.completeContract?'Listed structural contracts pass':`${result.issues.length} review flag${result.issues.length===1?'':'s'}`;
+  $('audit-counts').textContent=`${number(result.subjects)} subjects · ${result.listedFolds} listed fold${result.listedFolds===1?'':'s'} · ${result.repeats.length} repeat${result.repeats.length===1?'':'s'}.`;
+  $('audit-issues').replaceChildren(...(result.issues.length?result.issues.map(issue=>create('li',issue.message)):[create('li','Every listed subject has exactly one held-out assignment in each repeat; partitions are complete and disjoint, with training-fold preprocessing declared.')]));
+  $('audit-repeat-rows').replaceChildren();for(const row of result.repeats){const tr=create('tr');for(const [i,text] of [row.repeat,`${row.folds}/${result.k}`,row.missing,row.repeated].entries())tr.append(create(i===0?'th':'td',String(text)));$('audit-repeat-rows').append(tr);}
+  $('audit-status').textContent='Local checks complete. The export contains aggregate checks and the input hash, not the manifest.';$('export-review').disabled=false;
+ }catch(error){$('audit-result').hidden=true;$('review-empty').hidden=false;$('review-empty').textContent='No current review is available.';$('audit-status').textContent=error instanceof SyntaxError?'JSON could not be parsed. Check the syntax or load an authored example.':error.message;}
+});
+$('clear-manifest').addEventListener('click',()=>{clearedInput=$('manifest-json').value;$('manifest-json').value='';$('manifest-file').value='';invalidateAudit();$('undo-manifest').disabled=false;$('audit-status').textContent='Input cleared. Undo can restore it until this page is closed.';});
+$('undo-manifest').addEventListener('click',()=>{if(clearedInput===null)return;$('manifest-json').value=clearedInput;clearedInput=null;invalidateAudit();$('undo-manifest').disabled=true;$('audit-status').textContent='Input restored. Run the checks again.';});
+try{$('review-note').value=localStorage.getItem('fold-trace/review-note')||'';}catch{}
+$('save-note').addEventListener('click',()=>{try{localStorage.setItem('fold-trace/review-note',$('review-note').value);$('note-status').textContent='Note saved in this browser.';}catch{$('note-status').textContent='Local storage is unavailable. Export the memo to keep your note.';}});
+$('export-review').addEventListener('click',()=>{
+ if(!currentAudit)return;const memo={application:'Fold Trace',review:currentAudit,personalNote:$('review-note').value,studyProtocolSha256:evidence?.protocol_sha256||null,authoredExampleWarning:'Public examples are authored fixtures, separate from the ABIDE study.',privacy:'Original manifest and participant identifiers are excluded.'};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(memo,null,2)+'\n'],{type:'application/json'}));const a=create('a');a.href=url;a.download='fold-trace-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('note-status').textContent='Review memo exported. Original manifest excluded.';
+});
+$('copy-runbook').addEventListener('click',async()=>{const button=$('copy-runbook');try{await navigator.clipboard.writeText(button.previousElementSibling.textContent);button.textContent='Copied';setTimeout(()=>button.textContent='Copy commands',2000);}catch{button.textContent='Select the commands to copy manually';}});
+await import('./presentation.js');
+loadEvidence();

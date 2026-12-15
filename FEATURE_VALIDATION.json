@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "subjects_checked": 989,
+  "correlations_checked": 19681100,
+  "max_absolute_correlation_difference": 2.6645352591003757e-15,
+  "tolerance": 2e-12,
+  "metadata_features_and_labels_all_checked": true,
+  "independent_formula": true,
+  "shared_numpy_runtime": true,
+  "classifier_outcomes_scored": false
+}

@@ -1,0 +1,64 @@
+{
+  "status": "frozen_before_any_participant_classifier_fit",
+  "study": "Fold Trace complete-cohort accounting and preprocessing study",
+  "subjects": 989,
+  "features": 19902,
+  "fold_counts": [
+    2,
+    5,
+    10
+  ],
+  "max_repeats": 4,
+  "reported_repeat_prefixes": [
+    1,
+    2,
+    4
+  ],
+  "partitions": 68,
+  "fitted_arm_folds": 141,
+  "directions": 8,
+  "perturbation_scale": 0.2,
+  "pca_components": 256,
+  "pca_randomized": {
+    "n_oversamples": 32,
+    "iterated_power": 7,
+    "power_iteration_normalizer": "QR",
+    "seed_rule": "global2026121520; training2026121520+1000*K+100*repeat+fold"
+  },
+  "full_svd_reference": "Every fold of first K5 repeat, training-only preprocessing",
+  "logistic": {
+    "solver": "lbfgs",
+    "C": 1.0,
+    "max_iter": 1000,
+    "tol": 0.0001,
+    "fit_intercept": true
+  },
+  "primary": "First-fold minus complete empirical paired accuracy contrast, at max4repeats for each K/direction; same global-transformation predictions",
+  "dependent_settings": true,
+  "population_null_known": false,
+  "clinical_use_claim": false,
+  "outcomes_scored_at_freeze": false,
+  "code_hashes": {
+    "run_study.py": "b3666b048cd89646d42181a2529f0ff7f24d4b5e72dffcb988c57e7814f31931",
+    "analyze_study.py": "bb9f9163d51daf425114e9343e2fdcc8628da300728decd4b0ab5e15f3d84fe6",
+    "independent_check.py": "31a1951c1364232285902567c1edb1b60ca6e167455e76f9a70d401579909296",
+    "prepare_study_inputs.py": "e6514d1651ce1d0c22a024e1c9bd1b680b3a9268e079e11c94390880822a1cdb",
+    "build_features.py": "56763e74cb68849f00aa268da237ff4a34fe6a4e2779a879199d20bc25a81e52",
+    "check_features.py": "c1d25f08ab25e0048a81af7818abaf39b22fae2efc97394e31e6fee620ed517f",
+    "requirements.lock": "b0f0bc342afe49e36a6de36d889232bf2865d51ffe7debd6a213c2f32a8ab312",
+    "STUDY_INPUT_FREEZE.json": "7456cff4dcb75f2cde24d207bfcaf5d7ed015c44b1f6556175120a39029038d5",
+    "FEATURE_INPUT_MANIFEST.json": "bf613732b4d2e8dc286c4586b632207eda26359765c6edf9fd772039b7bcadfe",
+    "FEATURE_VALIDATION.json": "622fc6d0518678678a88a8a528b6b8f53a33619e10661b99667e1116478e8f6a",
+    "STRUCTURAL_ELIGIBILITY.md": "234c2d808767c8f4ce49b236d4af458058f2151383cb92bcd3ac3075707a4237"
+  },
+  "versions": {
+    "python": "3.14.7 (main, Aug  5 2026, 10:29:49) [Clang 21.0.0 (clang-2100.1.1.101)]",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.10.0",
+    "platform": "macOS-26.6-arm64-arm-64bit-Mach-O"
+  },
+  "runtime": "CPU only, all numerical thread limits1; no MPS/GPU",
+  "failures": "Retain first failure and stop; no post-outcome component reduction, cohort selection or convergence tuning",
+  "participant_records": "Private and excluded from Git and publication"
+}

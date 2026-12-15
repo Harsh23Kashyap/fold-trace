@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "public_scientific_files_byte_equal": [
+    "aggregate-folds.json",
+    "analysis.json",
+    "independent-validation.json"
+  ],
+  "private_numeric_files_byte_equal": 283,
+  "scope": "All complete aggregate/analysis/independent reports and all saved numeric preprocessing/model/prediction arrays. Runtime/timing logs excluded.",
+  "first_and_repeat_complete": true,
+  "protocol_unchanged": true
+}

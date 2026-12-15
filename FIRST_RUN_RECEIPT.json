@@ -1,0 +1,12 @@
+{
+  "first_attempt_complete": true,
+  "fitted_arm_folds": 141,
+  "all_models_converged": true,
+  "aggregate_sha256": "a526ac73010992ee492bf5d6c48f1d9f189f37206b48812b800f4e99a5a7a5c7",
+  "private_output_manifest_sha256": "cd1551645812b2e19401f0cf44f1632beae3c944a7f2d9bdfd4bfc16f9926955",
+  "protocol_commit": "99105ec767668f8c63f5f660ccfd59da025df241",
+  "protocol_sha256": "76b29ccb2a06cc4bbf3c865be4a1666ecfc406fa226c4ea5cbe1942ee976a545",
+  "independent_validation_pending": true,
+  "interpretation_pending": true,
+  "participant_level_outputs_public": false
+}

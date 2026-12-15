@@ -1,0 +1,14 @@
+{
+  "eligible_subjects": 989,
+  "feature_count": 19902,
+  "feature_order": "19900 Pearson strict-upper-triangle correlations in numpy.triu_indices order, AGE_AT_SCAN, SEXminus1",
+  "label_mapping": "DX_GROUPminus1; ASD0/control1",
+  "features_sha256": "02011e3944a8aeaccc14c628eda92d59c6e82e94a670c6ace84e2258aa9ee15f",
+  "private_linkage_sha256": "cce5ae259646c49c95bee65c7e67a993e31db478756159bcd8258d0a1bd28ddb",
+  "construction_code_sha256": "56763e74cb68849f00aa268da237ff4a34fe6a4e2779a879199d20bc25a81e52",
+  "metadata_sha256": "009f01a89697113e5375ded4fbcff4c85e89a4daa6d13e63c21ae5d57dda0865",
+  "structural_audit_sha256": "b7c966992cc8733e4f8ee0b1bc5a10defd41c101701b1215bb2b16303f6983d6",
+  "numpy": "2.5.5",
+  "classifier_outcomes_scored": false,
+  "participant_records_public": false
+}

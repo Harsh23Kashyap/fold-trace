@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "arm_folds_checked": 141,
+  "complete_partition_groups": 25,
+  "held_out_classifications_reconstructed": 420325,
+  "max_absolute_base_score_difference": 3.2862601528904634e-14,
+  "score_tolerance": 5e-09,
+  "all_prediction_arrays_and_integer_aggregates_match": true,
+  "train_test_disjoint_and_complete_coverage": true,
+  "scope": "Independent direct preprocessing/linear-score/count reconstruction; shared NumPy and fitted numerical parameters. Not independent model training or population inference."
+}

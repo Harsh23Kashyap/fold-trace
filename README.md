@@ -2,7 +2,7 @@
 
 **Does a cross-validation comparison include every intended held-out prediction?**
 
-[Open the application](https://harsh23kashyap.github.io/fold-trace/) · [Frozen protocol](PROTOCOL.md) · [Complete findings](FINDINGS.md)
+[Open the application](https://harsh23kashyap.github.io/fold-trace/) · [Frozen protocol](PROTOCOL.md) · [Complete findings](FINDINGS.md) · [Source reading](SOURCE_READING.md)
 
 A full-cohort methodological study related to Jafrasteh, Adeli and colleagues’ [2025 paper on cross-validation variability](https://doi.org/10.1038/s41598-025-12026-2), with a practical local split-manifest reviewer.
 
@@ -37,6 +37,14 @@ Local notes, font/theme controls, finite coverage motion, keyboard skip navigati
 - `SOURCE_READING.md` records final-paper/supplement/code reading coverage and its limits.
 
 The source PDFs, participant metadata/identifiers/features, fitted numerical parameters, per-person predictions, private QA and execution Git history are excluded from the public snapshot.
+
+## Website files
+
+- `site/app.js`: study controls and local review workflow.
+- `site/audit.js`: structural manifest checks, with authored contract tests.
+- `site/study.json`: complete public aggregate projection; participant records are excluded.
+- `web-src/`: preserved presentation parts and maintained stylesheet.
+- `WEBSITE_RELEASE.json`: runtime hashes used by the publication allowlist.
 
 ## Local application and public checks
 

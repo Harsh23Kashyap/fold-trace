@@ -11,6 +11,13 @@ const create=(tag,text)=>{const el=document.createElement(tag);if(text!==undefin
 async function sha256(text){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))].map(x=>x.toString(16).padStart(2,'0')).join('');}
 function show(id,title){$(id).hidden=false;$(title).focus();}
 function stopMotion(){clearTimeout(motionTimer);motionTimer=null;$('ribbon').classList.remove('replaying');$('stop-motion').disabled=true;}
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+reducedMotion.addEventListener('change',stopMotion);
+document.addEventListener('focusin',stopMotion);
+for(const name of ['openEditor','openSourceEditor']){const open=window[name];window[name]=function(...args){stopMotion();const result=open.apply(this,args);$('fold-status').contentEditable='false';return result;};}
+const cancelPresentation=window.cancelEdits;
+window.cancelEdits=function(...args){const result=cancelPresentation.apply(this,args);setTile();return result;};
+
 $('replay').addEventListener('click',()=>{stopMotion();if(matchMedia('(prefers-reduced-motion: reduce)').matches){$('fold-status').textContent='Reduced motion: the complete static coverage diagram remains visible.';return;}$('ribbon').classList.add('replaying');$('stop-motion').disabled=false;motionTimer=setTimeout(stopMotion,2800);});
 $('stop-motion').addEventListener('click',stopMotion);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMotion();});
@@ -78,7 +85,8 @@ for(const button of document.querySelectorAll('[data-example]'))button.addEventL
 $('manifest-json').addEventListener('input',invalidateAudit);
 $('manifest-file').addEventListener('change',async event=>{
  const file=event.target.files[0];if(!file)return;
- if(file.size>2*1024*1024){$('audit-status').textContent='The file is larger than 2 MB. Open a smaller complete K-fold manifest.';return;}
+ invalidateAudit();
+ if(file.size>2*1024*1024){event.target.value='';$('audit-status').textContent='The file is larger than 2 MB and was not opened. The JSON field is unchanged. Open a smaller file or check the JSON field again.';return;}
  const serial=++auditSerial;
  try{const text=await file.text();if(serial!==auditSerial)return;$('manifest-json').value=text;invalidateAudit();$('audit-status').textContent='Local file opened. Run the checks; no file content was uploaded.';}
  catch{$('audit-status').textContent='The file could not be read. Try opening it again.';}
@@ -101,9 +109,83 @@ $('undo-manifest').addEventListener('click',()=>{if(clearedInput===null)return;$
 try{$('review-note').value=localStorage.getItem('fold-trace/review-note')||'';}catch{}
 $('save-note').addEventListener('click',()=>{try{localStorage.setItem('fold-trace/review-note',$('review-note').value);$('note-status').textContent='Note saved in this browser.';}catch{$('note-status').textContent='Local storage is unavailable. Export the memo to keep your note.';}});
 $('export-review').addEventListener('click',()=>{
- if(!currentAudit)return;const memo={application:'Fold Trace',review:currentAudit,personalNote:$('review-note').value,studyProtocolSha256:evidence?.protocol_sha256||null,authoredExampleWarning:'Public examples are authored fixtures, separate from the ABIDE study.',privacy:'Original manifest and participant identifiers are excluded.'};
+ if(!currentAudit)return;const memo={application:'Fold Trace',review:currentAudit,personalNote:$('review-note').value,studyProtocolSha256:evidence?.protocol_sha256||null,authoredExampleWarning:'Public examples are authored fixtures, separate from the ABIDE study.',privacy:'Original manifest and identifier lists are not copied. Your personal note is included.'};
  const url=URL.createObjectURL(new Blob([JSON.stringify(memo,null,2)+'\n'],{type:'application/json'}));const a=create('a');a.href=url;a.download='fold-trace-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('note-status').textContent='Review memo exported. Original manifest excluded.';
 });
 $('copy-runbook').addEventListener('click',async()=>{const button=$('copy-runbook');try{await navigator.clipboard.writeText(button.previousElementSibling.textContent);button.textContent='Copied';setTimeout(()=>button.textContent='Copy commands',2000);}catch{button.textContent='Select the commands to copy manually';}});
+window.downloadEdits = async function () {
+    const content = document.getElementById("ui-content");
+    const snapshot = document.querySelector("main").cloneNode(true);
+    const liveControls = document.querySelector("main").querySelectorAll("input,select,textarea");
+    snapshot.querySelectorAll("input,select,textarea").forEach((copy, i) => {
+      const live = liveControls[i];
+      if (copy.id === "manifest-json") copy.textContent = `Original manifest excluded from this snapshot. Input SHA-256: ${currentAudit?.inputSha256 || 'not reviewed'}.`;
+      else if (copy.type === "file") copy.removeAttribute("value");
+      else if (copy.tagName === "TEXTAREA") copy.textContent = live.value;
+      else if (copy.tagName === "SELECT") [...copy.options].forEach((option, j) => option.toggleAttribute("selected", live.options[j].selected));
+      else { copy.setAttribute("value", live.value); copy.toggleAttribute("checked", live.checked); }
+    });
+    snapshot
+      .querySelectorAll("button,input,select,textarea")
+      .forEach((el) => (el.disabled = true));
+    const notice = document.createElement("p");
+    notice.textContent =
+      "Static presentation snapshot. Controls are inactive; use the original application to change the review. Font files load from the original site.";
+    snapshot.prepend(notice);
+    snapshot.querySelectorAll("[contenteditable]").forEach(el => el.removeAttribute("contenteditable"));
+    snapshot.querySelectorAll("script").forEach(el => el.remove());
+    snapshot.querySelectorAll("*").forEach(el => { for (const a of Array.from(el.attributes)) if (a.name.startsWith("on")) el.removeAttribute(a.name); });
+    const styleEl = document.getElementById("app-style");
+    const html =
+      '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>' +
+      document.title +
+      "</title>\n<style>\n" +
+      (styleEl ? styleEl.textContent.replace(/url\(([^)]+)\)/g, (_match, raw) => { const path = raw.trim().replace(/^[\"\']|[\"\']$/g, ""); return `url("${new URL(path, location.href).href}")`; }) : "") +
+      "\n</style>\n</head>\n<body class=\"" + (document.body.classList.contains("dark") ? "dark" : "") + "\" style=\"--font-scale:" + (document.documentElement.style.getPropertyValue("--font-scale") || "1") + "\">\n" +
+      snapshot.innerHTML +
+      "\n</body>\n</html>";
+    const blob = new Blob([html], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download =
+      (document.title || "page").replace(/[^a-z0-9-]/gi, "-").toLowerCase() +
+      ".html";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+// Keep source editing within its dialog; restore the invoking control on close.
+(() => {
+  const open = window.openSourceEditor, close = window.closeSourceEditor;
+  let focus, inert = [];
+  window.openSourceEditor = function () {
+    focus = document.activeElement;
+    open();
+    const modal = $('ui-editor-modal');
+    inert = [...document.body.children].filter(el => el !== modal && !el.inert);
+    inert.forEach(el => el.inert = true);
+    $('editor-area').focus();
+  };
+  window.closeSourceEditor = function () {
+    close(); inert.forEach(el => el.inert = false); inert = [];
+    focus?.focus();
+  };
+  document.addEventListener('keydown', event => {
+    const modal = $('ui-editor-modal');
+    if (getComputedStyle(modal).display === 'none' || event.key !== 'Tab') return;
+    const controls = [...modal.querySelectorAll('button,textarea,input,select,[tabindex="0"]')].filter(el => !el.disabled && el.getClientRects().length);
+    const position = controls.indexOf(document.activeElement);
+    event.preventDefault(); event.stopImmediatePropagation();
+    controls[(position + (event.shiftKey ? -1 : 1) + controls.length) % controls.length]?.focus();
+  }, true);
+  document.querySelectorAll('#ui-edit-bar select').forEach(select => {
+    select.setAttribute('aria-label', select.getAttribute('onchange')?.includes('applyFont') ? 'Presentation font' : 'Presentation heading');
+  });
+})();
+$('ui-editor-modal').setAttribute('role','dialog');
+$('ui-editor-modal').setAttribute('aria-modal','true');
+$('ui-editor-modal').setAttribute('aria-label','Presentation source editor');
+$('editor-area').setAttribute('aria-label','Presentation source');
+document.querySelectorAll('.table-scroll').forEach(region=>{region.tabIndex=0;region.setAttribute('role','region');region.setAttribute('aria-label',region.querySelector('caption')?.textContent||'Comparison results');});
 await import('./presentation.js');
 loadEvidence();

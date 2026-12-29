@@ -29,7 +29,9 @@ function setTile(){
  $('fold-status').textContent=`Repeat ${repeat+1}, fold ${fold+1}: ${fold===0?'retained by both accounting methods':'omitted by first-fold accounting'}${record?`; complete accounting includes ${record.test_rows} held-out rows here`:'.'}`;
 }
 $('next-fold').addEventListener('click',()=>{stopMotion();selectedTile=(selectedTile+1)%40;setTile();});
-$('theme').addEventListener('click',()=>{document.body.classList.toggle('dark');if(evidence)renderStudy();});
+function themeLabel(){$('theme').removeAttribute('aria-label');$('theme').textContent=document.body.classList.contains('dark')?'Light theme':'Dark theme';$('theme').setAttribute('aria-pressed',String(document.body.classList.contains('dark')));}
+$('theme').addEventListener('click',()=>{document.body.classList.toggle('dark');themeLabel();if(evidence)renderStudy();});
+themeLabel();
 $('open-study').addEventListener('click',()=>show('overview','desk-title'));
 $('close-study').addEventListener('click',()=>{$('overview').hidden=true;$('open-study').focus();});
 document.querySelector('.skip').addEventListener('click',event=>{event.preventDefault();show('overview','desk-title');});

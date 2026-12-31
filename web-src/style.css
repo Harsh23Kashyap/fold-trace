@@ -25,3 +25,9 @@ main :is(button,a,input,textarea,select,summary){scroll-margin-block:120px}@medi
 .axis{position:relative;height:calc(22px * var(--font-scale))}
 .axis span{position:absolute;top:0;transform:translateX(-50%)}
 .axis span:first-child{left:2%}.axis span:nth-child(2){left:50%}.axis span:last-child{left:98%}
+
+@media (max-width: 480px) {
+  header nav { flex-wrap: wrap; }
+  header nav a, h1, h2, h3 { overflow-wrap: anywhere; }
+  main > section, label { min-width: 0; }
+}

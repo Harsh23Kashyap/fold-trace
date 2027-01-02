@@ -9,7 +9,12 @@ const armNames={first_fold_global:'First fold only',complete_global:'All folds, 
 const svgNS='http://www.w3.org/2000/svg';
 const create=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 async function sha256(text){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))].map(x=>x.toString(16).padStart(2,'0')).join('');}
-function show(id,title){$(id).hidden=false;$(title).focus();}
+function show(id, title) {
+  $(id).hidden = false;
+  const heading = $(title);
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: 'start' });
+}
 function stopMotion(){clearTimeout(motionTimer);motionTimer=null;$('ribbon').classList.remove('replaying');$('stop-motion').disabled=true;}
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 reducedMotion.addEventListener('change',stopMotion);

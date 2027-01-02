@@ -32,13 +32,39 @@ $('next-fold').addEventListener('click',()=>{stopMotion();selectedTile=(selected
 function themeLabel(){$('theme').removeAttribute('aria-label');$('theme').textContent=document.body.classList.contains('dark')?'Light theme':'Dark theme';$('theme').setAttribute('aria-pressed',String(document.body.classList.contains('dark')));}
 $('theme').addEventListener('click',()=>{document.body.classList.toggle('dark');themeLabel();if(evidence)renderStudy();});
 themeLabel();
-$('open-study').addEventListener('click',()=>show('overview','desk-title'));
-$('close-study').addEventListener('click',()=>{$('overview').hidden=true;$('open-study').focus();});
-document.querySelector('.skip').addEventListener('click',event=>{event.preventDefault();show('overview','desk-title');});
-function openReview(){show('review','review-title');if(!$('manifest-json').value)setExample('complete');}
-$('open-review').addEventListener('click',openReview);
-$('nav-review').addEventListener('click',event=>{event.preventDefault();openReview();});
-$('close-review').addEventListener('click',()=>{$('review').hidden=true;$('open-review').focus();});
+function revealLinkedPanel() {
+  if (location.hash === '#desk-title') show('overview', 'desk-title');
+  if (location.hash === '#review') openReview();
+}
+
+function followPanelLink(event) {
+  event.preventDefault();
+  const fragment = event.currentTarget.hash;
+  if (location.hash !== fragment) history.pushState(null, '', fragment);
+  revealLinkedPanel();
+}
+
+function closePanel(id, fragment, opener) {
+  $(id).hidden = true;
+  if (location.hash === fragment) {
+    const url = new URL(location.href);
+    url.hash = '';
+    history.replaceState(null, '', url);
+  }
+  $(opener).focus();
+}
+
+$('open-study').addEventListener('click', () => show('overview', 'desk-title'));
+$('close-study').addEventListener('click', () => closePanel('overview', '#desk-title', 'open-study'));
+document.querySelector('.skip').addEventListener('click', followPanelLink);
+function openReview() {
+  show('review', 'review-title');
+  if (!$('manifest-json').value) setExample('complete');
+}
+$('open-review').addEventListener('click', openReview);
+$('nav-review').addEventListener('click', followPanelLink);
+$('close-review').addEventListener('click', () => closePanel('review', '#review', 'open-review'));
+window.addEventListener('hashchange', revealLinkedPanel);
 for(const [container,key,attribute] of [['fold-options','k','k'],['repeat-options','repeats','r'],['direction-options','direction','d']]){
  $(container).addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;state[key]=Number(button.dataset[attribute]);renderStudy();});
 }
@@ -191,3 +217,5 @@ $('editor-area').setAttribute('aria-label','Presentation source');
 document.querySelectorAll('.table-scroll').forEach(region=>{region.tabIndex=0;region.setAttribute('role','region');region.setAttribute('aria-label',region.querySelector('caption')?.textContent||'Comparison results');});
 await import('./presentation.js');
 loadEvidence();
+
+revealLinkedPanel();
